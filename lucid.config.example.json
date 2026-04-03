@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "hermes_home": "${HERMES_HOME}",
+  "lucid_home": "${HERMES_HOME}/lucid",
+  "timezone": "Europe/Vienna",
+  "review_window_days": 7,
+  "trend_window_days": 14,
+  "auto_apply": {
+    "enabled": true,
+    "safe_categories": [
+      "infrastructure",
+      "versions",
+      "ports",
+      "paths",
+      "new_projects",
+      "technical_lessons",
+      "closed_loops"
+    ],
+    "forbidden_categories": [
+      "beliefs",
+      "personal_facts",
+      "preferences",
+      "strategy",
+      "family"
+    ]
+  },
+  "aggressive_cleanup": {
+    "enabled": false
+  },
+  "delivery": {
+    "platform": "telegram",
+    "morning_report": true
+  },
+  "confidence_threshold": 0.85
+}

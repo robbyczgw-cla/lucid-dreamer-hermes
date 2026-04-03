@@ -1,0 +1,21 @@
+# Personal data — never commit
+lucid.config.json
+memory/
+*.jsonl
+.env
+
+# Review output
+memory/review/*.md
+memory/review/state.json
+memory/review/.last-success
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Editor
+.DS_Store
+*.swp

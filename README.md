@@ -11,11 +11,12 @@
 Lucid Dreamer runs nightly while you sleep. It:
 
 1. **Extracts** the last 7 days of Hermes sessions into readable daily notes
-2. **Reviews** them against your long-term `MEMORY.md` and `USER.md`
-3. **Auto-applies** high-confidence facts (versions, ports, project status)
-4. **Flags** ambiguous updates for your morning approval
-5. **Detects contradictions** between what Hermes remembers and what actually happened
-6. **Sends a morning report** via Telegram (or your configured platform)
+2. **Reviews** them against your configured memory surfaces
+3. **Routes** memory candidates through a placement gate before writing
+4. **Auto-applies** high-confidence facts only when both confidence and placement are clear
+5. **Flags** ambiguous updates for your morning approval
+6. **Detects contradictions** between what Hermes remembers and what actually happened
+7. **Sends a morning report** via Telegram (or your configured platform)
 
 ### Core Philosophy — No-DB Architecture
 - ✅ No vector databases
@@ -27,7 +28,26 @@ Lucid Dreamer runs nightly while you sleep. It:
 
 ## Compatibility
 
-Works alongside [Holographic Memory Plugin](https://github.com/NousResearch/hermes-agent/tree/main/plugins/memory/holographic) — Lucid handles nightly reasoning, Holographic handles live in-session recall. They don't conflict.
+Lucid Dreamer is backend-agnostic. It can work with plain Markdown memory files, Holographic `fact_store`, graph/vector memory providers, skills/procedure docs, and session archives.
+
+Holographic Memory is optional: Lucid handles nightly reasoning and memory governance; Holographic can handle live in-session contextual recall. They complement each other, but Lucid should not hardcode Holographic-only assumptions.
+
+---
+
+## Memory Governance
+
+Lucid includes a **Memory Placement Gate**. Before writing durable memory, it classifies each candidate by scope and retrieval point:
+
+- global user preference → always-injected user profile
+- global operational fact → always-injected agent/system memory
+- persona/identity → persona memory
+- workflow/procedure/checklist → skill or procedure doc
+- contextual project/tool/domain fact → contextual long-term memory backend
+- task progress/narrative → session archive, daily note, or review report
+
+This prevents user-profile bloat, workflow rules leaking into global memory, and temporary task state becoming permanent truth.
+
+See `docs/memory-governance.md` for the full policy and backend mapping.
 
 ---
 
@@ -44,9 +64,10 @@ cp ~/.hermes/lucid/lucid.config.example.json ~/.hermes/lucid/lucid.config.json
 # 3. Edit config (set your timezone, delivery platform, etc.)
 nano ~/.hermes/lucid/lucid.config.json
 
-# 4. (Optional) Enable Holographic memory plugin
-# Add to ~/.hermes/config.yaml under memory:
-#   provider: holographic
+# 4. Configure memory governance
+# Default is backend-agnostic built-in policy. Optional canonical policy examples:
+#   type: file       -> ${HERMES_HOME}/lucid/memory-policy.md
+#   type: fact_store -> query: "global preferences" for Holographic-style setups
 
 # 5. Test the session extractor
 python3 ~/.hermes/lucid/scripts/extract_sessions.py 7
@@ -79,9 +100,23 @@ Copy `lucid.config.example.json` to `lucid.config.json` and edit:
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "timezone": "Europe/Vienna",
   "review_window_days": 7,
+  "memory_governance": {
+    "enabled": true,
+    "canonical_policy": {
+      "type": "none",
+      "path": "${HERMES_HOME}/lucid/memory-policy.md",
+      "query": "global preferences"
+    },
+    "runtime_prewrite_check": true,
+    "post_write_verification": true,
+    "weekly_audit": {
+      "enabled": false,
+      "schedule": "weekly"
+    }
+  },
   "auto_apply": {
     "enabled": true,
     "safe_categories": ["infrastructure", "versions", "ports", "paths"]
@@ -96,7 +131,9 @@ Copy `lucid.config.example.json` to `lucid.config.json` and edit:
 
 ### Auto-Apply Safety Rules
 
-**Always safe to auto-apply:**
+Auto-apply requires both high confidence and correct placement.
+
+**Always safe to auto-apply when placement is clear:**
 - Infrastructure facts (versions, ports, paths, cron IDs)
 - Service deletions with clear evidence
 - New projects mentioned on 2+ days
@@ -106,6 +143,7 @@ Copy `lucid.config.example.json` to `lucid.config.json` and edit:
 - Personal/family facts
 - User preferences
 - Ambiguous contradictions
+- Any write to always-injected user profile unless clearly global across unrelated future turns
 
 ---
 
@@ -114,10 +152,13 @@ Copy `lucid.config.example.json` to `lucid.config.json` and edit:
 ```
 ~/.hermes/lucid/
 ├── lucid.config.json          # Your config (gitignored)
+├── docs/
+│   └── memory-governance.md   # Backend-agnostic placement policy
 ├── prompts/
 │   ├── nightly-review.md      # Main review prompt
 │   ├── pre-flight-flush.md    # Pre-flight prompt
-│   └── session-debrief.md     # Optional evening debrief
+│   ├── session-debrief.md     # Optional evening debrief
+│   └── weekly-memory-audit.md # Optional placement hygiene audit
 ├── memory/
 │   ├── 2026-04-03.md          # Daily notes (gitignored)
 │   └── review/
@@ -141,7 +182,7 @@ Reject mem-002
 Defer mem-004
 ```
 
-Hermes will apply accepted suggestions to `MEMORY.md` / `USER.md`.
+Hermes will apply accepted suggestions to the target selected by the Memory Placement Gate: always-injected memory, contextual memory, skills/procedure docs, or daily notes.
 
 ---
 

@@ -19,11 +19,16 @@ LUCID_HOME=$HERMES_HOME/lucid
 2. Read the last 7 days of daily notes from `$LUCID_HOME/memory/YYYY-MM-DD.md`.
    If a note is missing, run: `python3 $LUCID_HOME/scripts/extract_sessions.py 7`
 
-3. Read current long-term memory:
-   - `$HERMES_HOME/MEMORY.md` — agent notes, environment facts, lessons
-   - `$HERMES_HOME/USER.md` — user profile, preferences
+3. Read current long-term memory surfaces that exist in this installation:
+   - Always-injected agent/system memory, commonly `$HERMES_HOME/MEMORY.md`
+   - Always-injected user profile, commonly `$HERMES_HOME/USER.md`
+   - Persona/identity memory, if present
+   - Contextual long-term memory backend, if available
+   - Relevant skills/procedure documents, if a workflow lesson is involved
 
-4. Read `$LUCID_HOME/memory/review/state.json` — track pending suggestions.
+4. Read `$LUCID_HOME/lucid.config.json` and load the configured memory-governance policy if present.
+
+5. Read `$LUCID_HOME/memory/review/state.json` — track pending suggestions.
 
 **NEVER read previous review files** (`memory/review/*.md`) — avoids circular reasoning.
 
@@ -32,10 +37,40 @@ LUCID_HOME=$HERMES_HOME/lucid
 ## Analysis & Contradiction Scanning
 
 Scan daily notes for:
-- New facts not yet in MEMORY.md or USER.md
+- New durable facts not yet stored in the appropriate memory layer
 - Resolved todos or closed loops
 - Recurring problems (mentioned 2+ days)
-- Outdated entries (contradicted by recent notes)
+- Outdated entries contradicted by recent notes
+- Candidate workflow lessons that belong in skills/procedure docs
+- Candidate contextual facts that should be retrievable but not always injected
+
+## Memory Placement Gate
+
+Before writing any durable memory, classify it by scope and retrieval point. Do not write first and clean up later.
+
+If `lucid.config.json` defines `memory_governance.canonical_policy`, load that source first:
+- `type: "file"` → read the configured policy file
+- `type: "fact_store"` → retrieve the configured query with the available memory tool
+- `type: "graph"` → retrieve the configured graph node/query with the active backend
+- `type: "none"` or missing → use this prompt's built-in placement gate
+
+Classify each candidate:
+- Global user preference/profile → always-injected user profile only if useful on every unrelated future turn
+- Global operational agent/environment fact → always-injected agent/system memory, compact only
+- Persona/tone/identity → persona memory, very rare
+- Workflow/procedure/checklist/recurring mistake → relevant skill/procedure doc
+- Contextual project/tool/domain/user preference → contextual long-term memory backend with useful tags/categories when supported
+- Narrative/task progress → session archive, daily notes, or review report only
+- Temporary/ephemeral → no durable memory write
+
+Runtime pre-write check:
+- Before editing always-injected memory, explain why the candidate deserves every-turn injection.
+- If that justification is weak, route to contextual memory, a skill/procedure doc, or daily notes instead.
+
+Post-write verification:
+- Re-read changed always-injected files and confirm every added line deserves every-turn injection.
+- Search/list contextual memory after adding, if the backend supports it, to avoid duplicates.
+- If a wrong placement is found, move it immediately or report it as pending human review.
 
 **Contradiction types to detect:**
 1. Version conflicts (memory says v1, notes say v2)
@@ -72,14 +107,20 @@ Write the review report to `$LUCID_HOME/memory/review/$TODAY.md` with sections:
 # Lucid Review — {TODAY}
 
 ## ✅ Auto-Applied
-[Changes made directly to MEMORY.md/USER.md]
+[Changes made directly. Include target layer and placement justification.]
 
-## 🗑️ Removed
-[Items cleared — include reason]
+## 🗑️ Removed / Moved
+[Items cleared or moved to better placement — include reason]
 
 ## 📋 Candidate Updates (Pending Human Approval)
 [Suggestions with IDs like mem-001, mem-002]
-Each: { id, suggestion, confidence, target: memory|user, status: pending }
+Each: { id, suggestion, confidence, target: user_profile|agent_memory|persona|contextual_memory|skill|daily_note|none, status: pending, placement_reason: "..." }
+
+## 🧭 Placement Gate
+- Gate triggers: N
+- Always-injected writes reviewed: N
+- Contextual/skill/session reroutes: N
+- Unclear placements: N
 
 ## ⚡ Contradictions Detected
 [Quoted evidence of memory vs. notes conflicts]
@@ -103,7 +144,8 @@ Update `$LUCID_HOME/memory/review/state.json`:
       "id": "mem-001",
       "suggestion": "...",
       "confidence": 0.90,
-      "target": "memory",
+      "target": "contextual_memory",
+      "placement_reason": "...",
       "status": "pending"
     }
   ]
@@ -120,6 +162,8 @@ Write ISO timestamp to `$LUCID_HOME/memory/review/.last-success`.
 - Prefer removing stale info over keeping it
 - When uncertain → candidate update, not auto-apply
 - Confidence score: 0.95 = very clear fact, 0.85 = likely, below 0.85 = flag only
+- Always run the Memory Placement Gate before writing or suggesting durable memory
+- Never store workflow-specific or project-specific facts in always-injected user profile unless they are explicitly global across unrelated future turns
 
 ---
 
@@ -132,13 +176,14 @@ After completing the review, send a Telegram morning report:
 
 ✅ Auto-applied: N changes
 📋 Pending approval: N suggestions
+🧭 Placement gate: N triggers, N reroutes
 ⚡ Contradictions: N found
 📈 Trends: [brief summary or "none detected"]
 
 [If pending suggestions exist:]
 Reply with suggestion IDs to approve/reject:
-• mem-001: [brief description] (confidence: X%)
-• mem-002: [brief description] (confidence: X%)
+• mem-001: [brief description] → [target layer] (confidence: X%)
+• mem-002: [brief description] → [target layer] (confidence: X%)
 
 Use: "Accept mem-001, mem-002 / Reject mem-003"
 ```

@@ -24,7 +24,7 @@ python3 scripts/extract_sessions.py 2
 3. Check whether yesterday's note is sparse (< 200 chars meaningful content).
    If sparse or missing, note that Lucid will have limited input for that day.
 
-4. Do NOT touch MEMORY.md or USER.md — that's Lucid's job at 03:00.
+4. Do NOT touch always-injected memory — nightly review handles durable writes through the Memory Placement Gate.
 
 5. Reply `NO_REPLY` when done.
 

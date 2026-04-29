@@ -24,13 +24,21 @@ python3 $LUCID_HOME/scripts/extract_sessions.py 1
    - Decisions made
    - Problems solved
    - Config changes
+   - Candidate workflow lessons
+   - Candidate contextual facts
 
 4. If the note is sparse (< 300 chars), append a brief structured summary of what happened today.
 
-5. Do NOT update MEMORY.md or USER.md — that's Lucid's job at 03:00.
+5. Memory placement gate:
+   - Do NOT update always-injected memory from session debrief. Nightly review handles durable writes.
+   - Do NOT store workflow-specific preferences in user profile memory; skills/procedure docs first, contextual memory second.
+   - Use contextual memory for project/tool/user preferences that should be retrieved only when relevant.
+   - Use daily notes/session archive for temporary task progress or narrative.
+   - If a canonical policy is configured in `lucid.config.json`, reference it in the debrief note rather than duplicating policy text.
 
 ## Rules
 - Fast and conservative — only clear facts, no speculation
 - Append only, never overwrite existing content
+- Do not write durable memory from this prompt; record candidates in the daily note for nightly review
 - If nothing meaningful happened, do nothing
 - Reply `NO_REPLY` when done
